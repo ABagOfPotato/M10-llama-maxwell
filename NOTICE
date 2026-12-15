@@ -1,0 +1,15 @@
+llama-maxwell-gpu
+=================
+
+This repository is a fork of llama.cpp (https://github.com/ggml-org/llama.cpp),
+copyright the ggml-org contributors, licensed under the MIT license.
+
+The upstream license text is included at src/LICENSE.
+
+Modifications in this fork:
+  - Tesla M10 / Maxwell (sm_50) oriented build documentation and helper scripts
+  - a fix for a deep-context assert in the meta backend (see meta-tail-fix.patch)
+
+Third-party patches included in the source tree:
+  - shinbunbun's llama-cpp-p100-patches
+  - h3rb3rn's Maxwell wide-KQ MMVQ kernel

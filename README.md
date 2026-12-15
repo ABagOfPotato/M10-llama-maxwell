@@ -65,7 +65,13 @@ SETUP.md              how to rebuild this from scratch (written for an AI agent)
 
 ## Credits & licenses
 
-- llama.cpp: MIT, (c) ggml contributors.
-- P100 patch set: shinbunbun's llama-cpp-p100-patches; Maxwell wide-KQ MMVQ kernel:
-  h3rb3rn. These are third-party patches included in the source tree as patched.
-- The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+This repository is a **fork of [llama.cpp](https://github.com/ggml-org/llama.cpp)** by the
+ggml-org contributors (MIT license), based on its `v1.1.0` source tree. Upstream's license
+text is preserved at `src/LICENSE`; all original copyright notices remain in the source.
+
+Additional third-party patches carried in the tree:
+
+- P100 patch set: [shinbunbun's llama-cpp-p100-patches]
+- Maxwell wide-KQ MMVQ kernel: h3rb3rn
+
+The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
