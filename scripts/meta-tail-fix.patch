@@ -1,0 +1,43 @@
+--- /mnt/llama-stick/llama-maxwell/source/llama-v110-patched-WINNER/ggml/src/ggml-backend-meta.cpp	2026-11-25 23:38:26.000000000 +0000
++++ /home/owner/llama-maxwell/src/ggml/src/ggml-backend-meta.cpp	2026-12-11 18:52:58.822554460 +0000
+@@ -2298,17 +2298,25 @@
+                 return i_delayed;
+             };
+ 
++            auto is_host_view = [](const ggml_tensor * node) {
++                return node->view_src != nullptr && node->view_src->op == GGML_OP_NONE &&
++                       ggml_backend_buffer_is_host(node->view_src->buffer);
++            };
++            int i_last = cgraph->n_nodes - 1;
++            while (i_last >= 0 && is_host_view(cgraph->nodes[i_last])) {
++                i_last--;
++            }
+             int i_start = 0;
+             for (int i = 0; i < cgraph->n_nodes; i++) {
+                 ggml_tensor * node = cgraph->nodes[i];
+-                if (node->view_src != nullptr && node->view_src->op == GGML_OP_NONE && ggml_backend_buffer_is_host(node->view_src->buffer)) {
++                if (is_host_view(node)) {
+                     continue;
+                 }
+                 const ggml_backend_meta_split_state split_state = ggml_backend_meta_get_split_state(node, /*assume_sync =*/ false);
+                 if (split_state.axis == GGML_BACKEND_SPLIT_AXIS_PARTIAL) {
+                     max_tmp_size = std::max(max_tmp_size, ggml_nbytes(node));
+                 }
+-                const bool new_subgraph = i + 1 == cgraph->n_nodes || split_state.axis == GGML_BACKEND_SPLIT_AXIS_PARTIAL;
++                const bool new_subgraph = i == i_last || split_state.axis == GGML_BACKEND_SPLIT_AXIS_PARTIAL;
+                 if (!new_subgraph) {
+                     continue;
+                 }
+@@ -2339,7 +2347,11 @@
+                 n_subgraphs++;
+                 i_start = i + 1;
+             }
+-            GGML_ASSERT(i_start == cgraph->n_nodes);
++            // Trailing host view nodes need no subgraph of their own.
++            GGML_ASSERT(i_start > i_last);
++            for (int ii = i_start; ii < cgraph->n_nodes; ii++) {
++                GGML_ASSERT(is_host_view(cgraph->nodes[ii]));
++            }
+         }
+ 
+         backend_ctx->uid         = cgraph->uid;

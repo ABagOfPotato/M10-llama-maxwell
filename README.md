@@ -1,0 +1,71 @@
+# llama-maxwell-gpu
+
+Running **Qwen4 35B-A3B** (a 35B-parameter MoE with ~3B active) on **NVIDIA Tesla M10** GPUs
+(2016 Maxwell GM107 dies, compute capability 5.0) with a patched **llama.cpp**, and the
+results we measured.
+
+## Why this is interesting
+
+The Tesla M10 is a quad-die card: four independent GM107 GPUs (8 GB each) behind an on-card
+PLX PCIe switch. Maxwell is long past NVIDIA's support horizon (CUDA 13 dropped it), has no
+tensor cores, no `dp4a`, and **no PCIe peer-to-peer (P2P) support at all** - even between dies
+on the same card. This project documents what still runs well on that hardware and how.
+
+## Hardware used
+
+- 1-2x Tesla M10 (4 or 8x GM107 dies, 8 GB each)
+- Quadro K2200 (4 GB, display) - in earlier sessions
+- Xeon E5-2680 v3, 30 GiB DDR4 (quad channel), Ubuntu 26.04
+- Driver 580.196.07 (last Maxwell branch), CUDA 12.4 (last Maxwell-capable line)
+
+## Software stack
+
+- llama.cpp `v1.1.0` + 53 patches from [shinbunbun's llama-cpp-p100-patches]
+  + h3rb3rn's Maxwell wide-KQ MMVQ kernel (third-party patches, credited below)
+- NCCL 2.20.5 built from source for sm_50 (works; not faster than the built-in path here)
+- A fix of our own for a deep-context crash in the meta backend (see `meta-tail-fix.patch`)
+
+## Results (llama-bench, sustained unless noted)
+
+| Configuration | pp512 (t/s) | tg32 (t/s) |
+|---|---:|---:|
+| Windows best (previous session) | 47.73 | 12.11 |
+| Linux, 4-die tensor, burst (r1) | **74.46** | **18.30** |
+| Linux, 4-die tensor, sustained | ~54 | ~16.9 |
+| Linux, 4-die tensor + ngram-mod speculation | - | 19.78 |
+| Linux, 6-die tensor | 73.0 | 13.9 |
+| Linux, 8-die tensor (generic AllReduce) | 54.8 | 9.0 |
+| Linux, 8-die tensor (NCCL 2.20.5) | 57.3 | 12.9 |
+| Linux, 8-die layer split | 54.4 | 14.6 |
+
+Key findings:
+
+- **4-die tensor mode is the fastest overall configuration** (~51% over the previous
+  Windows best).
+- More ranks hurt generation: AllReduce latency grows with rank count because every
+  exchange is staged through host RAM (no P2P).
+- `GGML_CUDA_ALLREDUCE=internal` (the built-in host-staged path) beats NCCL 2.20.5 in
+  llama.cpp.
+- KV cache `q8_0` costs ~nothing in speed, halving context memory.
+- ngram-mod speculative decoding is a free +14%; MTP speculative decoding is a net loss
+  on these GPUs.
+- Row split (`-sm row`) is not implemented for the CUDA backend in this llama.cpp version;
+  the meta backend's tensor mode (`-sm tensor`) is the modern path.
+- IOMMU disabled or enabled makes no difference to P2P: the GPUs themselves do not
+  support it (`cudaDeviceCanAccessPeer` = 0 for every pair).
+
+## Repository layout
+
+```
+src/                  the winning llama.cpp source tree (patched) with our meta fix applied
+meta-tail-fix.patch   our fix for the meta backend deep-context assert
+scripts/              helper scripts used during the sessions
+SETUP.md              how to rebuild this from scratch (written for an AI agent)
+```
+
+## Credits & licenses
+
+- llama.cpp: MIT, (c) ggml contributors.
+- P100 patch set: shinbunbun's llama-cpp-p100-patches; Maxwell wide-KQ MMVQ kernel:
+  h3rb3rn. These are third-party patches included in the source tree as patched.
+- The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
