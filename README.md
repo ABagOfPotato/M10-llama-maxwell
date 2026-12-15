@@ -29,6 +29,8 @@ on the same card. This project documents what still runs well on that hardware a
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
+| **Linux, 4-die tensor, MMQ + vmad (current best)** | **102.9** | **18.6** |
+| Linux, 4-die tensor + ngram-mod speculation (best tg) | - | **19.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Linux, 4-die tensor, burst (r1) | **74.46** | **18.30** |
 | Linux, 4-die tensor, sustained | ~54 | ~16.9 |
