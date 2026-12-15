@@ -1,0 +1,13 @@
+--- /mnt/llama-stick/llama-maxwell/source/llama-v110-patched-WINNER/ggml/src/ggml-cuda/mmq.cu	2026-11-25 23:38:26.000000000 +0000
++++ /home/owner/llama-maxwell/src/ggml/src/ggml-cuda/mmq.cu	2026-12-15 22:53:05.939008568 +0000
+@@ -451,8 +451,8 @@
+ 
+     if (ggml_cuda_highest_compiled_arch(cc) < GGML_CUDA_CC_DP4A) {
+         // for MoE, mmq is faster even without native dp4a
+-        // TODO: check if cards older than pascal might benefit from this as well
+-        return cc >= GGML_CUDA_CC_PASCAL && n_experts > 0;
++        // Maxwell (GM107) has no dp4a either but still benefits from MMQ for MoE.
++        return (cc >= GGML_CUDA_CC_PASCAL || (GGML_CUDA_CC_IS_NVIDIA(cc) && cc >= 500)) && n_experts > 0;
+     }
+ 
+ #ifdef GGML_CUDA_FORCE_MMQ

@@ -54,6 +54,19 @@ Key findings:
 - IOMMU disabled or enabled makes no difference to P2P: the GPUs themselves do not
   support it (`cudaDeviceCanAccessPeer` = 0 for every pair).
 
+### Tuning wins (2026-12-15, 4x M10, ub 512, q8_0 KV, 37 W)
+
+| Step | pp512 (t/s) | tg32 (t/s) |
+|---|---:|---:|
+| Baseline | 74.4 | 18.2 |
+| + MMQ unlocked for MoE on Maxwell | 88.4 | 17.0 |
+| + `vmad` dot4 emulation on Maxwell | **102.9** | **18.6** |
+
+Both patches are in `scripts/` (`mmq-maxwell-unlock.patch`, `vmad-maxwell-dot4.patch`).
+`vmad` (byte-selector MAC) is accepted by ptxas for sm_50 and replaces the byte-extraction
+scalar loop, cutting the dot4 instruction count roughly in half.
+
+
 ## Repository layout
 
 ```

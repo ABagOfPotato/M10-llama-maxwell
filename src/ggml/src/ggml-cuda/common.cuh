@@ -801,8 +801,8 @@ static __device__ __forceinline__ int ggml_cuda_dp4a(const int a, const int b, i
 #if __CUDA_ARCH__ >= GGML_CUDA_CC_DP4A || defined(GGML_USE_MUSA)
     return __dp4a(a, b, c);
 #else // __CUDA_ARCH__ >= GGML_CUDA_CC_DP4A || defined(GGML_USE_MUSA)
-#if __CUDA_ARCH__ >= 600
-    // sm_60 (GP100) has no DP4A. PTX vmad (scalar MAC with byte selectors) avoids the
+#if __CUDA_ARCH__ >= 500
+    // sm_50/sm_60 have no DP4A. PTX vmad (scalar MAC with byte selectors) avoids the
     // byte extraction (BFE/SHR), cutting dot4 from ~15 to ~6.75 SASS instructions.
     int r = c;
     asm("vmad.s32.s32.s32 %0, %1.b0, %2.b0, %0;\n\t"
