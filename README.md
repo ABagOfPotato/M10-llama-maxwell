@@ -27,6 +27,8 @@ on the same card. This project documents what still runs well on that hardware a
 
 ## Results (llama-bench, sustained unless noted)
 
+![Results summary](docs/results-summary.png)
+
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
 | **Linux, 4-die tensor, MMQ + vmad (current best)** | **102.9** | **18.6** |
