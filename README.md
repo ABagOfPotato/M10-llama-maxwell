@@ -1,4 +1,4 @@
-# llama-maxwell-gpu
+# M10-llama-maxwell
 
 Running **Qwen4 35B-A3B** (a 35B-parameter MoE with ~3B active) on **NVIDIA Tesla M10** GPUs
 (2016 Maxwell GM107 dies, compute capability 5.0) with a patched **llama.cpp**, and the
