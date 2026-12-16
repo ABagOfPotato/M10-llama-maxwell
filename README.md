@@ -31,7 +31,7 @@ on the same card. This project documents what still runs well on that hardware a
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
-| **Linux, 4-die tensor, MMQ + vmad (current best)** | **102.9** | **18.6** |
+| **Linux, 4-die tensor, MMQ + vmad + ub128 (current best)** | **97.9** | **19.4** |
 | Linux, 4-die tensor + ngram-mod speculation (best tg) | - | **19.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Windows stock (official binary, no fixes) | 50.32 | 7.86 |
@@ -59,13 +59,14 @@ Key findings:
 - IOMMU disabled or enabled makes no difference to P2P: the GPUs themselves do not
   support it (`cudaDeviceCanAccessPeer` = 0 for every pair).
 
-### Tuning wins (2026-12-15, 4x M10, ub 512, q8_0 KV, 37 W)
+### Tuning wins (2026-12-15, 4x M10, q8_0 KV, 37 W; ub 512 unless noted)
 
 | Step | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
 | Baseline | 74.4 | 18.2 |
 | + MMQ unlocked for MoE on Maxwell | 88.4 | 17.0 |
 | + `vmad` dot4 emulation on Maxwell | **102.9** | **18.6** |
+| + ubatch 128 instead of 512 (current best) | 97.9 | **19.4** |
 
 Both patches are in `scripts/` (`mmq-maxwell-unlock.patch`, `vmad-maxwell-dot4.patch`).
 `vmad` (byte-selector MAC) is accepted by ptxas for sm_50 and replaces the byte-extraction
@@ -121,4 +122,5 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
 
