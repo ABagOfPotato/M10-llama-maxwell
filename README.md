@@ -32,7 +32,7 @@ on the same card. This project documents what still runs well on that hardware a
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
 | **Linux, 4-die tensor, MMQ + vmad + ub128 + hybrid AllReduce (current best)** | **97.3** | **20.2** |
-| Linux, 4-die tensor + ngram-mod speculation (best tg) | - | **19.8** |
+| Linux, 4-die tensor, ub128 + ngram-mod (-n-match 12) (best tg) | - | **22.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Windows stock (official binary, no fixes) | 50.32 | 7.86 |
 | Linux, 4-die tensor, burst (r1) | **74.46** | **18.30** |
@@ -129,6 +129,7 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
 
 
 
