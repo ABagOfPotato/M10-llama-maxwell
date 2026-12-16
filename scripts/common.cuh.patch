@@ -1,5 +1,5 @@
 --- /mnt/llama-stick/llama-maxwell/source/llama-v110-patched-WINNER/ggml/src/ggml-cuda/common.cuh	2026-12-10 00:22:35.142855800 +0000
-+++ /home/owner/llama-maxwell/src/ggml/src/ggml-cuda/common.cuh	2026-12-15 23:08:58.087973533 +0000
++++ /home/owner/llama-maxwell/src/ggml/src/ggml-cuda/common.cuh	2026-12-16 18:34:02.661432270 +0000
 @@ -801,8 +801,8 @@
  #if __CUDA_ARCH__ >= GGML_CUDA_CC_DP4A || defined(GGML_USE_MUSA)
      return __dp4a(a, b, c);

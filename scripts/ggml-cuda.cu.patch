@@ -1,5 +1,5 @@
 --- /mnt/llama-stick/llama-maxwell/source/llama-v110-patched-WINNER/ggml/src/ggml-cuda/ggml-cuda.cu	2026-12-10 00:22:39.685873700 +0000
-+++ src/ggml/src/ggml-cuda/ggml-cuda.cu	2026-12-16 15:19:48.699135587 +0000
++++ /home/owner/llama-maxwell/src/ggml/src/ggml-cuda/ggml-cuda.cu	2026-12-16 15:19:48.699135587 +0000
 @@ -1491,7 +1491,7 @@
      GGML_ASSERT(comm_ctx->ar_pipeline != nullptr);
  

@@ -956,12 +956,13 @@ bool ggml_cuda_ar_allreduce(
                 }
 
 #define LAUNCH_AR_KERNEL(T_dst, T_wire) do { \
+                    const int n_blocks = chunk_dst_bytes <= 16384 ? 1 : chunk_dst_bytes <= 65536 ? 2 : GGML_CUDA_AR_KERNEL_BLOCKS; \
                     ggml_cuda_ar_peer_args<T_wire> args{}; \
                     for (int r = 0; r < n; ++r) { \
                         args.host[r]     = reinterpret_cast<T_wire *>(p->host_buf[r].dev + (size_t) slot * p->buf_bytes); \
                         args.arrivals[r] = ggml_cuda_ar_arrival_ptr(p, slot, r); \
                     } \
-                    ggml_cuda_ar_kernel<T_dst, T_wire><<<dim3(GGML_CUDA_AR_KERNEL_BLOCKS), dim3(256), 0, stream>>>( \
+                    ggml_cuda_ar_kernel<T_dst, T_wire><<<dim3(n_blocks), dim3(256), 0, stream>>>( \
                         reinterpret_cast<const T_dst *>(data), \
                         reinterpret_cast<T_dst *>(data), \
                         args, i, n, \

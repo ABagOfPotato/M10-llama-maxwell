@@ -31,7 +31,7 @@ on the same card. This project documents what still runs well on that hardware a
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
-| **Linux, 4-die tensor, MMQ + vmad + ub128 + hybrid AllReduce (current best)** | **97.3** | **20.2** |
+| **Linux, 4-die tensor, MMQ + vmad + ub128 + hybrid AllReduce + adaptive blocks (current best)** | **97.1** | **21.3** |
 | Linux, 4-die tensor, ub128 + ngram-mod (-n-match 12) (best tg) | - | **22.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Windows stock (official binary, no fixes) | 50.32 | 7.86 |
@@ -67,12 +67,13 @@ Key findings:
 | + MMQ unlocked for MoE on Maxwell | 88.4 | 17.0 |
 | + `vmad` dot4 emulation on Maxwell | **102.9** | **18.6** |
 | + ubatch 128 instead of 512 | 97.9 | 19.4 |
-| + N-rank sm_50 AllReduce, hybrid 64 KB gate (current best) | 97.3 | **20.2** |
+| + N-rank sm_50 AllReduce, hybrid 64 KB gate | 97.3 | 20.2 |
+| + adaptive AllReduce block count (current best) | 97.1 | **21.3** |
 
 Both patches are in `scripts/` (`mmq-maxwell-unlock.patch`, `vmad-maxwell-dot4.patch`).
 `vmad` (byte-selector MAC) is accepted by ptxas for sm_50 and replaces the byte-extraction
-scalar loop, cutting the dot4 instruction count roughly in half.
-The internal AllReduce pipeline was also ported from 2 ranks to N ranks and to sm_50 (scripts/allreduce-nrank-sm50.patch, scripts/comm-caller-sm50.patch): used for every tensor it costs ~10% prefill for a small tg gain (88.3 / 20.8), so a 64 KB hybrid size gate is the default (97.3 / 20.2).
+scalar loop, cutting the dot4 instruction count roughly in half.`n`nContext: moving the 20B n-gram table (`per_layer_token_embd`, ~11.5 GB) to host RAM with `-ot per_layer_token_embd.weight=CPU` costs no measurable speed and frees about 11.5 GB of VRAM. The default server config uses 256k context on that basis; the measured ceiling on 4x M10 is ~416k (q8_0 KV), and 128k remains the safe interactive size. A deep-context crash at ubatch 128 was root-caused to a stack overflow in the meta backend's recursive split-state walk (337 frames x ~25 KB > 8 MB stack) and fixed by raising the stack limit, not by any kernel change.
+The internal AllReduce pipeline was also ported from 2 ranks to N ranks and to sm_50 (scripts/allreduce-nrank-sm50.patch, scripts/comm-caller-sm50.patch): used for every tensor it costs ~10% prefill for a small tg gain (88.3 / 20.8), so a 64 KB hybrid size gate is the default. On top of that, sizing the AllReduce kernel's block count to the tensor size (1 block for <=16 KB, 2 for <=64 KB, 8 otherwise) reduced PCIe polling contention: 97.1 / 21.3.
 
 
 ## Tried, no gain (or worse)
@@ -103,6 +104,9 @@ configuration we kept:
 | Wider (128-bit) MMVQ weight loads | the wide Maxwell kernel already uses `__ldg(uint4)`; the remaining patterns cannot be merged | already done |
 | Manual `LOP3.LUT` bitfield fusion in dequant | no `LOP3` emitted today, but bitfield ops are a small slice vs XMAD/VMAD; kernels are memory-bound | no expected gain |
 | Fuse/skip `quantize_row_q8_1` | nvprof: 0.8% of GPU time (2.9 us/call); FORCE_CUBLAS alternative was far worse | no gain |
+| Escher2112 Maxwell MMVQ layout (1 warp x 4 rows) | 16.0-16.2 tg vs 16.4-16.7 | no gain |
+| L2 prefetch of the next super-block | 97.1 / 21.0 vs 97.1 / 21.3 | no gain |
+| Staggered per-rank peer read order in AllReduce | 96.2 / 20.6 vs 97.1 / 21.3 | no gain |
 | Two-rows MMVQ kernel (earlier session) | 7.9 tg vs 12.1 | worse |
 | b13019 + 23 P100 patches (earlier session) | 50.6 pp / 7.5 tg vs 50.3 / 7.9 stock | no gain |
 | Q4_0 requant (earlier session) | needs ~30 GB extra disk and loses the wide Q4_K kernel | not worth it |
@@ -129,6 +133,9 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
+
+
 
 
 

@@ -1,5 +1,5 @@
 --- /mnt/llama-stick/llama-maxwell/source/llama-v110-patched-WINNER/ggml/src/ggml-cuda/allreduce.cu	2026-11-25 23:38:26.000000000 +0000
-+++ src/ggml/src/ggml-cuda/allreduce.cu	2026-12-16 15:13:38.053361301 +0000
++++ /home/owner/llama-maxwell/src/ggml/src/ggml-cuda/allreduce.cu	2026-12-16 16:43:31.276249015 +0000
 @@ -106,16 +106,21 @@
  // blocks.  Tail elements (the leftover < ELEMS_PER_VEC at the end) are
  // handled only by block 0 to avoid cross-block writes to the same slots.
@@ -213,7 +213,7 @@
                  ggml_cuda_set_device(p->devices[i]);
                  auto * cuda_ctx = static_cast<ggml_backend_cuda_context *>(backends[i]->context);
                  GGML_ASSERT(cuda_ctx->device == p->devices[i]);
-@@ -921,20 +955,27 @@
+@@ -921,20 +955,28 @@
                      CUDA_CHECK(cudaMemsetAsync(data, 0, chunk_dst_bytes, stream));
                  }
  
@@ -228,12 +228,13 @@
 -                    ggml_cuda_ar_arrival_ptr(p, slot, peer), \
 -                    token)
 +#define LAUNCH_AR_KERNEL(T_dst, T_wire) do { \
++                    const int n_blocks = chunk_dst_bytes <= 16384 ? 1 : chunk_dst_bytes <= 65536 ? 2 : GGML_CUDA_AR_KERNEL_BLOCKS; \
 +                    ggml_cuda_ar_peer_args<T_wire> args{}; \
 +                    for (int r = 0; r < n; ++r) { \
 +                        args.host[r]     = reinterpret_cast<T_wire *>(p->host_buf[r].dev + (size_t) slot * p->buf_bytes); \
 +                        args.arrivals[r] = ggml_cuda_ar_arrival_ptr(p, slot, r); \
 +                    } \
-+                    ggml_cuda_ar_kernel<T_dst, T_wire><<<dim3(GGML_CUDA_AR_KERNEL_BLOCKS), dim3(256), 0, stream>>>( \
++                    ggml_cuda_ar_kernel<T_dst, T_wire><<<dim3(n_blocks), dim3(256), 0, stream>>>( \
 +                        reinterpret_cast<const T_dst *>(data), \
 +                        reinterpret_cast<T_dst *>(data), \
 +                        args, i, n, \
