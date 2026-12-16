@@ -27,7 +27,7 @@ on the same card. This project documents what still runs well on that hardware a
 
 ## Results (llama-bench, sustained unless noted)
 
-![Results summary](docs/results-summary-v4.png)
+![Results summary](docs/results-summary-v5.png)
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
@@ -35,6 +35,7 @@ on the same card. This project documents what still runs well on that hardware a
 | Linux, 4-die tensor, ub128 + ngram-mod (-n-match 12) (best tg) | - | **22.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Windows stock (official binary, no fixes) | 50.32 | 7.86 |
+| Linux stock (pristine b13019, no fixes) | 42.35 | 11.98 |
 | Linux, 4-die tensor, burst (r1) | **74.46** | **18.30** |
 | Linux, 4-die tensor, sustained | ~54 | ~16.9 |
 | Linux, 4-die tensor + ngram-mod speculation | - | 19.78 |
@@ -133,6 +134,7 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
 
 
 
