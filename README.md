@@ -1,4 +1,4 @@
-# M10-llama-maxwell
+﻿# M10-llama-maxwell
 
 Running **Qwen4 35B-A3B** (a 35B-parameter MoE with ~3B active) on **NVIDIA Tesla M10** GPUs
 (2016 Maxwell GM107 dies, compute capability 5.0) with a patched **llama.cpp**, and the
@@ -27,7 +27,7 @@ on the same card. This project documents what still runs well on that hardware a
 
 ## Results (llama-bench, sustained unless noted)
 
-![Results summary](docs/results-summary.png)
+![Results summary](docs/results-summary-v2.png)
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
@@ -93,3 +93,4 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
