@@ -96,6 +96,7 @@ configuration we kept:
 | CUDA graphs disabled (`GGML_CUDA_DISABLE_GRAPHS=1`) | 74.50/18.07 vs 74.46/18.09 | same |
 | `-lzm off` | no throughput change | same |
 | 8-die tensor split | 54.8 pp / 9.0 tg (generic) or 12.9 tg (NCCL 2.20.5) vs 16.7 at 4 dies | worse (capacity only) |
+| `GGML_CUDA_FORCE_MMQ` for dense ops | 92.5/18.7 at ub128 vs 97.9/19.4 | worse |
 | Two-rows MMVQ kernel (earlier session) | 7.9 tg vs 12.1 | worse |
 | b13019 + 23 P100 patches (earlier session) | 50.6 pp / 7.5 tg vs 50.3 / 7.9 stock | no gain |
 | Q4_0 requant (earlier session) | needs ~30 GB extra disk and loses the wide Q4_K kernel | not worth it |
@@ -122,5 +123,6 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
 
 
