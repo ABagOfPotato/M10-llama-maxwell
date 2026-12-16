@@ -31,7 +31,7 @@ on the same card. This project documents what still runs well on that hardware a
 
 | Configuration | pp512 (t/s) | tg32 (t/s) |
 |---|---:|---:|
-| **Linux, 4-die tensor, MMQ + vmad + ub128 (current best)** | **97.9** | **19.4** |
+| **Linux, 4-die tensor, MMQ + vmad + ub128 + hybrid AllReduce (current best)** | **97.3** | **20.2** |
 | Linux, 4-die tensor + ngram-mod speculation (best tg) | - | **19.8** |
 | Windows best (previous session) | 47.73 | 12.11 |
 | Windows stock (official binary, no fixes) | 50.32 | 7.86 |
@@ -66,11 +66,13 @@ Key findings:
 | Baseline | 74.4 | 18.2 |
 | + MMQ unlocked for MoE on Maxwell | 88.4 | 17.0 |
 | + `vmad` dot4 emulation on Maxwell | **102.9** | **18.6** |
-| + ubatch 128 instead of 512 (current best) | 97.9 | **19.4** |
+| + ubatch 128 instead of 512 | 97.9 | 19.4 |
+| + N-rank sm_50 AllReduce, hybrid 64 KB gate (current best) | 97.3 | **20.2** |
 
 Both patches are in `scripts/` (`mmq-maxwell-unlock.patch`, `vmad-maxwell-dot4.patch`).
 `vmad` (byte-selector MAC) is accepted by ptxas for sm_50 and replaces the byte-extraction
 scalar loop, cutting the dot4 instruction count roughly in half.
+The internal AllReduce pipeline was also ported from 2 ranks to N ranks and to sm_50 (scripts/allreduce-nrank-sm50.patch, scripts/comm-caller-sm50.patch): used for every tensor it costs ~10% prefill for a small tg gain (88.3 / 20.8), so a 64 KB hybrid size gate is the default (97.3 / 20.2).
 
 
 ## Tried, no gain (or worse)
@@ -125,6 +127,7 @@ Additional third-party patches carried in the tree:
 - Maxwell wide-KQ MMVQ kernel: h3rb3rn
 
 The Qwen4 model weights are **not** included (Apache-2.0, available from Qwen).
+
 
 
 

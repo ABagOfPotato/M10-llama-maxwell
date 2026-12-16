@@ -1491,7 +1491,7 @@ static bool ggml_backend_cuda_comm_allreduce_internal(
     GGML_ASSERT(comm_ctx->ar_pipeline != nullptr);
 
     const size_t n_backends = comm_ctx->backends.size();
-    GGML_ASSERT(n_backends == 2);
+    GGML_ASSERT(n_backends >= 2 && n_backends <= GGML_CUDA_MAX_DEVICES);
     GGML_ASSERT(tensors[0] != nullptr);
 
     const int64_t   ne   = ggml_nelements(tensors[0]);
@@ -1548,6 +1548,15 @@ static bool ggml_backend_cuda_comm_try_allreduce_nccl(
 
 static bool ggml_backend_cuda_comm_try_allreduce_internal(
         ggml_backend_cuda_comm_context * comm_ctx, struct ggml_tensor ** tensors) {
+    // Optional size cut-off: small (decode) tensors use the internal pipeline,
+    // larger (prefill) tensors decline so the meta backend can use its own path.
+    static const size_t max_bytes = [] {
+        const char * env = getenv("GGML_CUDA_AR_INTERNAL_MAX_BYTES");
+        return env ? (size_t) strtoull(env, nullptr, 10) : (size_t) 65536;
+    }();
+    if (tensors[0] && ggml_nbytes(tensors[0]) > max_bytes) {
+        return false;
+    }
     return ggml_backend_cuda_comm_allreduce_internal(comm_ctx, tensors);
 }
 
