@@ -72,6 +72,34 @@ Both patches are in `scripts/` (`mmq-maxwell-unlock.patch`, `vmad-maxwell-dot4.p
 scalar loop, cutting the dot4 instruction count roughly in half.
 
 
+## Tried, no gain (or worse)
+
+Everything below was measured on the M10s and came out equal or slower than the
+configuration we kept:
+
+| Attempt | Result | Verdict |
+| --- | --- | --- |
+| `-sm row` (row split) | not implemented for the CUDA backend (split buffers exist only in SYCL) | impossible |
+| NCCL 2.22.3 (Ubuntu package) | crashes with `unhandled cuda error` in `ncclAllReduce` | broken |
+| NCCL 2.20.5 source build (sm_50) | works, but 55.8 pp / 16.9 tg vs 74.1 / 18.5 for the built-in path on 4 dies | worse |
+| `NCCL_P2P_DISABLE=1` | still crashes | no effect |
+| IOMMU disabled | `cudaDeviceCanAccessPeer` still 0 everywhere | no effect |
+| GPU P2P in general | GM107 silicon has no peer DMA (verified with CUDA, nvidia-smi and IOMMU off) | impossible |
+| ubatch 1024 | ~54.5 pp vs 74 pp at 512 | worse |
+| ubatch 256 | ~61 pp vs 74 pp at 512 | worse |
+| KV cache f16 vs q8_0 | within ~0.5% both ways | same (q8_0 kept for memory) |
+| MTP speculative decoding (`draft-mtp`, n-max 3) | 6.9 tok/s vs 17.4 baseline | much worse |
+| DFlash2 speculative decoding (Q8_0 drafter) | 6.2 tok/s vs 14.4 in layer mode; crashes in tensor mode | worse |
+| Escher2112 Maxwell MMVQ layout (1 warp x 4 rows) | 16.0-16.2 tg vs 16.4-16.7 | no gain |
+| PRMT+XMAD 16-bit dot4 packing | 132 SASS instructions vs 72 for the vmad version | worse |
+| CUDA graphs disabled (`GGML_CUDA_DISABLE_GRAPHS=1`) | 74.50/18.07 vs 74.46/18.09 | same |
+| `-lzm off` | no throughput change | same |
+| 8-die tensor split | 54.8 pp / 9.0 tg (generic) or 12.9 tg (NCCL 2.20.5) vs 16.7 at 4 dies | worse (capacity only) |
+| Two-rows MMVQ kernel (earlier session) | 7.9 tg vs 12.1 | worse |
+| b13019 + 23 P100 patches (earlier session) | 50.6 pp / 7.5 tg vs 50.3 / 7.9 stock | no gain |
+| Q4_0 requant (earlier session) | needs ~30 GB extra disk and loses the wide Q4_K kernel | not worth it |
+| Higher-precision quants Q6_K/Q8_0/F16/F32 (earlier session) | don't fit or read more bytes for no speed gain | worse |
+
 ## Repository layout
 
 ```
